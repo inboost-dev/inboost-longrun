@@ -40,3 +40,48 @@ jobs:
           make release
           cd dist
           sha256sum -c SHA256SUMS
+
+  macos-verify:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - name: Run go vet and unit tests on macOS
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - name: Build release archives and verify darwin launcher
+        run: |
+          make release
+          (cd dist && shasum -a 256 -c SHA256SUMS)
+          ./dist/inboost-longrun-darwin version | grep -q "ACTIVE"
+
+      - name: Build and smoke-test pip and npm packages on macOS
+        run: |
+          python3 scripts/build_packages.py
+          python3 -m venv /tmp/ci-mac-pip
+          /tmp/ci-mac-pip/bin/pip install --no-deps dist/pypi/inboost_longrun-1.0.0-py3-none-any.whl
+          /tmp/ci-mac-pip/bin/inboost-longrun version | grep -q "ACTIVE"
+          npm install --offline --cache /tmp/ci-mac-npm-cache --prefix /tmp/ci-mac-npm dist/npm/inboost-longrun-1.0.0.tgz
+          /tmp/ci-mac-npm/node_modules/.bin/inboost-longrun version | grep -q "ACTIVE"
+          python3 - <<'PY'
+          import json, subprocess
+          for bin_path in ["/tmp/ci-mac-pip/bin/inboost-longrun", "/tmp/ci-mac-npm/node_modules/.bin/inboost-longrun"]:
+              req = (
+                  json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "ci-mac", "version": "1.0"}}}) + "\n" +
+                  json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}) + "\n" +
+                  json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}) + "\n"
+              )
+              res = subprocess.run([bin_path], input=req, capture_output=True, text=True, check=True)
+              tools = [json.loads(l)["result"]["tools"] for l in res.stdout.splitlines() if json.loads(l).get("id") == 2][0]
+              assert len(tools) == 9, f"{bin_path}: {len(tools)}"
+          print("✓ macOS CI pip + npm MCP 9 tools verified")
+          PY

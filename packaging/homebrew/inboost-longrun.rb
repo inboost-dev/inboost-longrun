@@ -9,18 +9,18 @@ class InboostLongrun < Formula
 
   on_macos do
     url "https://github.com/inboost-dev/inboost-longrun/releases/download/v#{version}/inboost-longrun-community-macos.tar.gz"
-    sha256 "REPLACE_WITH_SHA256_FROM_RELEASE_MACOS"
+    sha256 "e02cc89fc65c739a57970ad7d14b4585584fd597344033c1f531d48b52f1be5c"
   end
 
   on_linux do
     on_arm do
       url "https://github.com/inboost-dev/inboost-longrun/releases/download/v#{version}/inboost-longrun-community-linux-arm64.tar.gz"
-      sha256 "REPLACE_WITH_SHA256_FROM_RELEASE_LINUX_ARM64"
+      sha256 "8fba9d0cfd5eeb4e7334e545ec37db853af7c5910799782fcf8bee7358b92064"
     end
 
     on_intel do
       url "https://github.com/inboost-dev/inboost-longrun/releases/download/v#{version}/inboost-longrun-community-linux-x86_64.tar.gz"
-      sha256 "REPLACE_WITH_SHA256_FROM_RELEASE_LINUX_X86_64"
+      sha256 "d00d563d7c7f824f412462aaad5013d19d50347abf0aedba803397350d0431e4"
     end
   end
 

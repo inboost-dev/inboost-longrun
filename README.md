@@ -18,6 +18,9 @@ npm install -g inboost-longrun
 
 # or pip
 pip install inboost-longrun
+
+# or Homebrew (macOS & Linux)
+brew install inboost-dev/tap/inboost-longrun
 ```
 
 <details>
