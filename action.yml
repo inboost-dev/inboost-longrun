@@ -1,0 +1,237 @@
+name: InBoost LongRun Community
+description: Install the SHA256-verified, zero-dependency inboost-longrun binary in GitHub Actions for crushed test logs and PR/commit diff & syntax checks.
+author: InBoost Technologies
+
+branding:
+  icon: zap
+  color: blue
+
+inputs:
+  version:
+    description: Release tag to install (e.g. v1.0.0) or 'latest'.
+    required: false
+    default: latest
+  repository:
+    description: GitHub repository serving release archives.
+    required: false
+    default: inboost-dev/inboost-longrun
+  token:
+    description: Optional GitHub token (needed only when downloading releases from a private repository).
+    required: false
+    default: ''
+  run-audit:
+    description: Run 'inboost-longrun scope .' and 'inboost-longrun check --changed .' after installation and write to job summary.
+    required: false
+    default: 'false'
+  base-ref:
+    description: Optional git base ref for PR/push checks (defaults to origin/<base_ref> on PRs or HEAD~1 on clean push checkouts).
+    required: false
+    default: ''
+  max-lines:
+    description: Maximum modified lines for scope check when run-audit is enabled (default 180).
+    required: false
+    default: '180'
+  strict:
+    description: Fail when syntax checks are skipped because a language checker is missing or unsupported.
+    required: false
+    default: 'false'
+  install-dir:
+    description: Directory to install the binary into (defaults to RUNNER_TEMP/inboost-longrun).
+    required: false
+    default: ''
+
+outputs:
+  binary-path:
+    description: Absolute path to the installed inboost-longrun executable.
+    value: ${{ steps.install.outputs.binary_path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download, verify SHA256, and install inboost-longrun
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_REPO: ${{ inputs.repository }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_INSTALL_DIR: ${{ inputs.install-dir }}
+      run: |
+        set -euo pipefail
+
+        case "$INPUT_REPO" in
+          *$'\n'*|*$'\r'*|*..*) echo "Invalid repository input: $INPUT_REPO" >&2; exit 1 ;;
+        esac
+        if [[ ! "$INPUT_REPO" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+          echo "Invalid repository input: $INPUT_REPO" >&2
+          exit 1
+        fi
+        case "$INPUT_VERSION" in
+          *$'\n'*|*$'\r'*|*..*) echo "Invalid version input: $INPUT_VERSION" >&2; exit 1 ;;
+        esac
+        if [[ ! "$INPUT_VERSION" =~ ^(latest|v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9]+)*)$ ]]; then
+          echo "Invalid version input: $INPUT_VERSION" >&2
+          exit 1
+        fi
+        case "$INPUT_VERSION" in
+          latest|v*) ;;
+          *) INPUT_VERSION="v${INPUT_VERSION}" ;;
+        esac
+        case "$INPUT_INSTALL_DIR" in
+          *$'\n'*|*$'\r'*)
+            echo "Invalid install-dir: newline not allowed" >&2
+            exit 1
+            ;;
+        esac
+
+        os="$(uname -s)"
+        arch="$(uname -m)"
+        is_zip=0
+        case "$os" in
+          Linux)
+            case "$arch" in
+              x86_64|amd64) archive="inboost-longrun-community-linux-x86_64.tar.gz"; bin_in_tar="inboost-longrun" ;;
+              aarch64|arm64) archive="inboost-longrun-community-linux-arm64.tar.gz"; bin_in_tar="inboost-longrun-linux-arm64" ;;
+              *) echo "Unsupported Linux arch: $arch" >&2; exit 1 ;;
+            esac
+            ;;
+          Darwin)
+            archive="inboost-longrun-community-macos.tar.gz"
+            if [ "$arch" = "arm64" ] || [ "$arch" = "aarch64" ]; then
+              bin_in_tar="inboost-longrun-darwin-arm64"
+            else
+              bin_in_tar="inboost-longrun-darwin-amd64"
+            fi
+            ;;
+          MINGW*|MSYS*|CYGWIN*)
+            archive="inboost-longrun-community-windows-x86_64.zip"
+            bin_in_tar="inboost-longrun.exe"
+            is_zip=1
+            ;;
+          *)
+            echo "Unsupported OS: $os" >&2
+            exit 1
+            ;;
+        esac
+
+        work_dir="$(mktemp -d)"
+        trap 'rm -rf "$work_dir"' EXIT
+
+        if [ -n "$INPUT_TOKEN" ]; then
+          if ! command -v gh >/dev/null 2>&1; then
+            echo "Error: 'token' input was provided, but 'gh' CLI is not available." >&2
+            exit 1
+          fi
+          export GH_TOKEN="$INPUT_TOKEN"
+          if [ "$INPUT_VERSION" = "latest" ]; then
+            gh release download --repo "$INPUT_REPO" --pattern "$archive" --pattern "SHA256SUMS" --dir "$work_dir"
+          else
+            gh release download --repo "$INPUT_REPO" --pattern "$archive" --pattern "SHA256SUMS" --dir "$work_dir" -- "$INPUT_VERSION"
+          fi
+        else
+          resolved_version="$INPUT_VERSION"
+          if [ "$resolved_version" = "latest" ]; then
+            latest_url="$(curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${INPUT_REPO}/releases/latest")"
+            candidate="${latest_url##*/}"
+            if [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9]+)*$ ]]; then
+              base_url="https://github.com/${INPUT_REPO}/releases/download/${candidate}"
+            else
+              base_url="https://github.com/${INPUT_REPO}/releases/latest/download"
+            fi
+          else
+            base_url="https://github.com/${INPUT_REPO}/releases/download/${resolved_version}"
+          fi
+          curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 120 -fsSL "${base_url}/${archive}" -o "${work_dir}/${archive}"
+          curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 -fsSL "${base_url}/SHA256SUMS" -o "${work_dir}/SHA256SUMS"
+        fi
+
+        (
+          cd "$work_dir"
+          line="$(awk -v f="$archive" '$2 == f { print; found=1 } END { exit !found }' SHA256SUMS)"
+          if command -v sha256sum >/dev/null 2>&1; then
+            printf '%s\n' "$line" | sha256sum -c -
+          else
+            printf '%s\n' "$line" | shasum -a 256 -c -
+          fi
+        )
+
+        if [ "$is_zip" -eq 1 ]; then
+          unzip -q "${work_dir}/${archive}" "$bin_in_tar" -d "$work_dir"
+          dest_name="inboost-longrun.exe"
+        else
+          tar -xzf "${work_dir}/${archive}" -C "$work_dir" -- "$bin_in_tar"
+          dest_name="inboost-longrun"
+        fi
+
+        chmod 0755 "${work_dir}/${bin_in_tar}"
+        "${work_dir}/${bin_in_tar}" version
+
+        dest_dir="${INPUT_INSTALL_DIR:-${RUNNER_TEMP:-/tmp}/inboost-longrun}"
+        mkdir -p -- "$dest_dir"
+        dest_dir="$(cd -- "$dest_dir" && pwd)"
+        install -m 0755 "${work_dir}/${bin_in_tar}" "${dest_dir}/${dest_name}"
+
+        out_dir="$dest_dir"
+        out_bin="${dest_dir}/${dest_name}"
+        if [ "$is_zip" -eq 1 ]; then
+          out_dir="$(cygpath -w "$dest_dir" 2>/dev/null || (cd -- "$dest_dir" && pwd -W))"
+          out_bin="${out_dir}\\${dest_name}"
+        fi
+        echo "$out_dir" >> "$GITHUB_PATH"
+        echo "binary_path=${out_bin}" >> "$GITHUB_OUTPUT"
+
+    - name: Run InBoost scope and syntax check
+      if: ${{ inputs.run-audit == 'true' }}
+      shell: bash
+      env:
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_MAX_LINES: ${{ inputs.max-lines }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        BINARY_PATH: ${{ steps.install.outputs.binary_path }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$INPUT_MAX_LINES" =~ ^[1-9][0-9]*$ ]]; then
+          echo "Invalid max-lines input: $INPUT_MAX_LINES" >&2
+          exit 1
+        fi
+        strict_flag=""
+        if [ "$INPUT_STRICT" = "true" ]; then
+          strict_flag="--strict"
+        fi
+        base_ref="$INPUT_BASE_REF"
+        if [ -z "$base_ref" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
+          git fetch --no-tags --depth=50 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}" >/dev/null 2>&1 || true
+          if git rev-parse --verify "origin/${GITHUB_BASE_REF}" >/dev/null 2>&1; then
+            base_ref="origin/${GITHUB_BASE_REF}"
+          else
+            echo "Error: could not resolve PR base ref origin/${GITHUB_BASE_REF}; fetch-depth=0 or base branch ref is required." >&2
+            exit 1
+          fi
+        elif [ -z "$base_ref" ] && git diff --quiet HEAD 2>/dev/null && git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+          base_ref="HEAD~1"
+        fi
+
+        audit_log="$(mktemp)"
+        trap 'rm -f "$audit_log"' EXIT
+        status=0
+        set +e
+        if [ -n "$base_ref" ]; then
+          "$BINARY_PATH" scope . --base "$base_ref" --max-lines "$INPUT_MAX_LINES" >"$audit_log" 2>&1
+          [ "$?" -ne 0 ] && status=1
+          "$BINARY_PATH" check --changed . --base "$base_ref" ${strict_flag:+"$strict_flag"} >>"$audit_log" 2>&1
+          [ "$?" -ne 0 ] && status=1
+        else
+          "$BINARY_PATH" scope . --max-lines "$INPUT_MAX_LINES" >"$audit_log" 2>&1
+          [ "$?" -ne 0 ] && status=1
+          "$BINARY_PATH" check --changed . ${strict_flag:+"$strict_flag"} >>"$audit_log" 2>&1
+          [ "$?" -ne 0 ] && status=1
+        fi
+        set -e
+        cat "$audit_log"
+        {
+          echo "### InBoost LongRun Scope & Syntax Check"
+          echo ""
+          sed 's/^/    /' "$audit_log"
+          echo ""
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"

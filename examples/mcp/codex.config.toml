@@ -1,0 +1,4 @@
+# Add to ~/.codex/config.toml (or pass via `codex mcp add inboost-longrun -- inboost-longrun`)
+[mcp_servers."inboost-longrun"]
+command = "inboost-longrun"
+args = []

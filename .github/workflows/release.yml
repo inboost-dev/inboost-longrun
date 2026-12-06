@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      - name: Verify release tag matches package version
+        run: |
+          ver="$(sed -n 's/.*communityVersion *= *"\([^"]*\)".*/\1/p' mcp.go)"
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9]+)*$ ]] || [ "$GITHUB_REF_NAME" != "v${ver}" ]; then
+            echo "Error: tag '$GITHUB_REF_NAME' does not match v${ver} in mcp.go" >&2
+            exit 1
+          fi
+
+      - name: Check Go formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Run go vet and unit tests
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+      - name: Audit clean community tree
+        run: make audit-clean
+
+  build-and-attest:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      - name: Build cross-platform release and verify SHA256SUMS
+        run: |
+          make release
+          cd dist
+          sha256sum -c SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/inboost-longrun-community-linux-x86_64.tar.gz
+            dist/inboost-longrun-community-linux-arm64.tar.gz
+            dist/inboost-longrun-community-macos.tar.gz
+            dist/inboost-longrun-community-windows-x86_64.zip
+            dist/SHA256SUMS
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dist
+          path: |
+            dist/inboost-longrun-community-linux-x86_64.tar.gz
+            dist/inboost-longrun-community-linux-arm64.tar.gz
+            dist/inboost-longrun-community-macos.tar.gz
+            dist/inboost-longrun-community-windows-x86_64.zip
+            dist/SHA256SUMS
+
+  publish:
+    needs: build-and-attest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Verify artifact checksums before publishing
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --generate-notes \
+            dist/inboost-longrun-community-linux-x86_64.tar.gz \
+            dist/inboost-longrun-community-linux-arm64.tar.gz \
+            dist/inboost-longrun-community-macos.tar.gz \
+            dist/inboost-longrun-community-windows-x86_64.zip \
+            dist/SHA256SUMS

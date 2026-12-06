@@ -1,0 +1,15 @@
+{
+  "name": "inboost-longrun",
+  "owner": {
+    "name": "InBoost Technologies"
+  },
+  "description": "Source-available Community Edition plugin bundling 5 MIT task-based L0 skills and a 9-tool passive local MCP server (zero hooks).",
+  "plugins": [
+    {
+      "name": "inboost-longrun",
+      "source": "./plugins/inboost-longrun",
+      "description": "Offline 9-tool passive L0 MCP server for Go/Python AST outlines, test output crushing, syntax checks, and diff scope verification (zero hooks).",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+name: InBoost LongRun CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-with-inboost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install InBoost LongRun Community
+        uses: inboost-dev/inboost-longrun@v1.0.0
+        with:
+          version: v1.0.0
+          run-audit: 'false'
+
+      - name: Probe workspace environment & run tests
+        run: inboost-longrun env .
+
+      - name: Run tests with crushed tracebacks
+        run: inboost-longrun run pytest -q --force-full-suite
+
+      - name: Verify PR/commit diff scope and syntax
+        if: ${{ !cancelled() }}
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE_BRANCH" ]; then
+            BASE_REF="origin/${BASE_BRANCH}"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git rev-parse --verify "$BEFORE_SHA" >/dev/null 2>&1; then
+            BASE_REF="$BEFORE_SHA"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            BASE_REF="HEAD~1"
+          else
+            BASE_REF=""
+          fi
+          if [ -n "$BASE_REF" ]; then
+            inboost-longrun scope . --base "$BASE_REF"
+            inboost-longrun check --changed . --base "$BASE_REF" --strict
+          else
+            inboost-longrun scope .
+            inboost-longrun check --changed . --strict
+          fi

@@ -1,0 +1,35 @@
+{
+  "name": "@inboost/longrun",
+  "mcpName": "io.github.inboost-dev/inboost-longrun",
+  "version": "1.0.0",
+  "description": "Offline 9-tool passive L0 MCP server & CLI for Claude Code, Codex, and Antigravity (zero hooks)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/inboost-dev/inboost-longrun.git"
+  },
+  "homepage": "https://github.com/inboost-dev/inboost-longrun#readme",
+  "bugs": {
+    "url": "https://github.com/inboost-dev/inboost-longrun/issues"
+  },
+  "bin": {
+    "inboost-longrun": "./bin/inboost-longrun.js"
+  },
+  "files": [
+    "bin/inboost-longrun.js",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "license": "BUSL-1.1",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "antigravity",
+    "mcp",
+    "signature-outline",
+    "test-crusher",
+    "inboost"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "inboost-longrun",
+  "version": "1.0.0",
+  "name": "InBoost LongRun Community",
+  "description": "Install the SHA256-verified, zero-dependency inboost-longrun binary (100% offline 9-tool passive L0 MCP server & CLI, zero hooks).",
+  "documentationURL": "https://github.com/inboost-dev/inboost-longrun",
+  "licenseURL": "https://github.com/inboost-dev/inboost-longrun/blob/main/LICENSE",
+  "options": {
+    "version": {
+      "type": "string",
+      "default": "latest",
+      "description": "Release tag to install (e.g. v1.0.0) or latest."
+    }
+  }
+}

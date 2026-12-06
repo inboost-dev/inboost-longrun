@@ -1,0 +1,84 @@
+{
+  "schema": "https://skills.sh/schema/index-v1.json",
+  "progressive_disclosure": true,
+  "count": 5,
+  "skills": [
+    {
+      "name": "audit-agent-diff-scope",
+      "category": "code-review",
+      "description": "Audit agent git diffs for scope containment, syntax integrity, and token savings before committing or opening a PR.",
+      "tags": [
+        "diff-audit",
+        "scope-guard",
+        "code-review",
+        "ci",
+        "git-diff",
+        "mcp"
+      ],
+      "path": "skills/audit-agent-diff-scope/SKILL.md",
+      "bytes": 1529
+    },
+    {
+      "name": "compress-verbose-test-failures",
+      "category": "testing",
+      "description": "Compress verbose test failure logs and stack traces (pytest, unittest, go test, cargo test) into concise failing assertions and user stack frames.",
+      "tags": [
+        "test-logs",
+        "traceback-compression",
+        "pytest",
+        "go-test",
+        "ci",
+        "debugging",
+        "mcp"
+      ],
+      "path": "skills/compress-verbose-test-failures/SKILL.md",
+      "bytes": 1346
+    },
+    {
+      "name": "inspect-code-without-full-file-reads",
+      "category": "code-navigation",
+      "description": "Inspect module structure, probe environment/runners, search symbols, and read bounded code slices without dumping entire files into context.",
+      "tags": [
+        "code-outline",
+        "symbol-search",
+        "targeted-code-reads",
+        "signature-outline",
+        "context-conservation",
+        "mcp"
+      ],
+      "path": "skills/inspect-code-without-full-file-reads/SKILL.md",
+      "bytes": 1859
+    },
+    {
+      "name": "probe-workspace-environment",
+      "category": "discovery",
+      "description": "Probe workspace manifests, git branch, virtualenvs, and available test runners in one offline call using l0_env_probe and l0_search_symbols.",
+      "tags": [
+        "env-probe",
+        "symbol-search",
+        "test-runners",
+        "manifests",
+        "context-conservation",
+        "mcp"
+      ],
+      "path": "skills/probe-workspace-environment/SKILL.md",
+      "bytes": 1373
+    },
+    {
+      "name": "verify-syntax-locally",
+      "category": "quality",
+      "description": "Run fast local syntax validation on modified files (.py, .go, .rs, .json, .js) before finishing edits using l0_verify_syntax or inboost-longrun check.",
+      "tags": [
+        "syntax-check",
+        "pre-commit",
+        "python",
+        "go",
+        "rust",
+        "javascript",
+        "mcp"
+      ],
+      "path": "skills/verify-syntax-locally/SKILL.md",
+      "bytes": 1160
+    }
+  ]
+}

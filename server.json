@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.inboost-dev/inboost-longrun",
+  "description": "Offline 9-tool L0 MCP server & CLI: Go/Python AST outlines, test crusher, syntax & diff checks.",
+  "repository": {
+    "url": "https://github.com/inboost-dev/inboost-longrun",
+    "source": "github"
+  },
+  "version": "1.0.0"
+}

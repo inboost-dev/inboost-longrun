@@ -1,0 +1,7 @@
+/inboost-longrun
+/inboost-longrun.exe
+dist/
+*.bak.*
+.pytest_cache/
+.ruff_cache/
+__pycache__/

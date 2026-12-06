@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "inboost-longrun": {
+      "type": "stdio",
+      "command": "inboost-longrun",
+      "args": []
+    }
+  }
+}

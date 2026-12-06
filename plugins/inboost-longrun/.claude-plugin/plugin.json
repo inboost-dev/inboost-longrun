@@ -1,0 +1,17 @@
+{
+  "name": "inboost-longrun",
+  "version": "1.0.0",
+  "description": "Offline 9-tool passive L0 MCP server for env probing, scoped search, Go/Python AST outlines, bounded slice reads, test output crushing, syntax checks, and diff scope verification (zero hooks).",
+  "author": {
+    "name": "InBoost Technologies"
+  },
+  "repository": "https://github.com/inboost-dev/inboost-longrun",
+  "license": "BUSL-1.1",
+  "skills": [
+    "./skills/probe-workspace-environment",
+    "./skills/inspect-code-without-full-file-reads",
+    "./skills/compress-verbose-test-failures",
+    "./skills/verify-syntax-locally",
+    "./skills/audit-agent-diff-scope"
+  ]
+}
