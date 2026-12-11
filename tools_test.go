@@ -1421,3 +1421,48 @@ func TestRedTeamVerifyJSONCAndTypeScriptAndFlags(t *testing.T) {
 		t.Fatalf("expected l0_run_test with force_full_suite to succeed, got: %+v", testRes)
 	}
 }
+
+func TestVerifySyntaxNonASCIIWithEmptyLocale(t *testing.T) {
+	t.Setenv("LANG", "C")
+	t.Setenv("LC_ALL", "C")
+
+	src := "# comment with non-breaking space:\u00a0ok\ndef f():\n    return 'test-utf8'\n"
+	tmp := t.TempDir()
+	pyFile := filepath.Join(tmp, "sample.py")
+	if err := os.WriteFile(pyFile, []byte(src), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	res := toolVerifySyntax(pyFile, "")
+	if res.IsError {
+		t.Fatalf("expected non-ASCII valid Python file under LC_ALL=C to pass, got: %+v", res)
+	}
+
+	// Also ensure invalid syntax on a non-ASCII line does not trigger UnicodeEncodeError
+	badSrc := "x = 'тест'\u00a0+\n"
+	badFile := filepath.Join(tmp, "bad_sample.py")
+	if err := os.WriteFile(badFile, []byte(badSrc), 0644); err != nil {
+		t.Fatal(err)
+	}
+	badRes := toolVerifySyntax(badFile, "")
+	if !badRes.IsError {
+		t.Fatalf("expected invalid Python syntax to fail cleanly, got: %+v", badRes)
+	}
+}
+
+func TestRunTestPipefailAndPassSummary(t *testing.T) {
+	// Pipe failure must NOT be masked by `| tail -1`
+	resPipeFail := toolRunTest("false | tail -1", ".")
+	if !resPipeFail.IsError {
+		t.Fatalf("expected 'false | tail -1' to fail under pipefail, got: %+v", resPipeFail)
+	}
+
+	// Passing test must include concise output summary
+	resPass := toolRunTest("printf 'test_one ok\\n3 passed in 0.12s\\n'", ".")
+	if resPass.IsError {
+		t.Fatalf("expected passing command to succeed, got: %+v", resPass)
+	}
+	if len(resPass.Content) == 0 || !strings.Contains(resPass.Content[0].Text, "3 passed in 0.12s") {
+		t.Fatalf("expected PASS response to include test summary, got: %+v", resPass)
+	}
+}

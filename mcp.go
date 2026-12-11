@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	communityVersion = "1.0.0"
+	communityVersion = "1.0.1"
 	communityLicense = "[InBoost LongRun] Community Edition (BSL 1.1)"
 )
 

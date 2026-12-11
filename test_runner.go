@@ -517,7 +517,7 @@ func executeTestCmd(command string, argv []string, extraEnv []string, forceOverr
 	} else if runtime.GOOS == "windows" {
 		cmd = exec.CommandContext(ctx, "cmd", "/c", execCommand)
 	} else if bashPath, bashErr := exec.LookPath("bash"); bashErr == nil {
-		cmd = exec.CommandContext(ctx, bashPath, "-c", execCommand)
+		cmd = exec.CommandContext(ctx, bashPath, "-o", "pipefail", "-c", execCommand)
 	} else {
 		cmd = exec.CommandContext(ctx, "sh", "-c", execCommand)
 	}

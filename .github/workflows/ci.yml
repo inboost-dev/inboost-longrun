@@ -68,9 +68,9 @@ jobs:
         run: |
           python3 scripts/build_packages.py
           python3 -m venv /tmp/ci-mac-pip
-          /tmp/ci-mac-pip/bin/pip install --no-deps dist/pypi/inboost_longrun-1.0.0-py3-none-any.whl
+          /tmp/ci-mac-pip/bin/pip install --no-deps dist/pypi/inboost_longrun-1.0.1-py3-none-any.whl
           /tmp/ci-mac-pip/bin/inboost-longrun version | grep -q "ACTIVE"
-          npm install --offline --cache /tmp/ci-mac-npm-cache --prefix /tmp/ci-mac-npm dist/npm/inboost-longrun-1.0.0.tgz
+          npm install --offline --cache /tmp/ci-mac-npm-cache --prefix /tmp/ci-mac-npm dist/npm/inboost-longrun-1.0.1.tgz
           /tmp/ci-mac-npm/node_modules/.bin/inboost-longrun version | grep -q "ACTIVE"
           python3 - <<'PY'
           import json, subprocess

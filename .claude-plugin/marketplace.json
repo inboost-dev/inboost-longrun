@@ -9,7 +9,7 @@
       "name": "inboost-longrun",
       "source": "./plugins/inboost-longrun",
       "description": "Offline 9-tool passive L0 MCP server for Go/Python AST outlines, test output crushing, syntax checks, and diff scope verification (zero hooks).",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "@inboost/longrun",
   "mcpName": "io.github.inboost-dev/inboost-longrun",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline 9-tool passive L0 MCP server & CLI for Claude Code, Codex, and Antigravity (zero hooks)",
   "repository": {
     "type": "git",

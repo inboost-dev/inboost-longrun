@@ -41,9 +41,16 @@ func (lw *limitedWriter) Write(p []byte) (int, error) {
 }
 
 func runCmdBounded(ctx context.Context, dir string, stdin []byte, maxOutBytes int, mergeStderr bool, name string, args ...string) ([]byte, []byte, bool, error) {
+	return runCmdBoundedWithEnv(ctx, dir, nil, stdin, maxOutBytes, mergeStderr, name, args...)
+}
+
+func runCmdBoundedWithEnv(ctx context.Context, dir string, env []string, stdin []byte, maxOutBytes int, mergeStderr bool, name string, args ...string) ([]byte, []byte, bool, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	if dir != "" {
 		cmd.Dir = dir
+	}
+	if env != nil {
+		cmd.Env = env
 	}
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
@@ -257,7 +264,11 @@ func checkPythonSyntax(content string) (string, string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	outBytes, _, _, err := runCmdBounded(ctx, os.TempDir(), []byte(content), 256*1024, true, pyCmd, "-I", "-S", "-c", "import ast, sys; ast.parse(sys.stdin.buffer.read())")
+	env := filterEnvVar(os.Environ(), "PYTHONUTF8")
+	env = filterEnvVar(env, "LC_ALL")
+	env = filterEnvVar(env, "LANG")
+	env = append(env, "PYTHONUTF8=1", "LC_ALL=C.UTF-8", "LANG=C.UTF-8")
+	outBytes, _, _, err := runCmdBoundedWithEnv(ctx, os.TempDir(), env, []byte(content), 256*1024, true, pyCmd, "-I", "-S", "-c", "import ast, sys; ast.parse(sys.stdin.buffer.read().decode('utf-8-sig', errors='replace'))")
 	if err != nil {
 		lines := strings.Split(strings.TrimSpace(string(outBytes)), "\n")
 		if len(lines) > 0 && lines[len(lines)-1] != "" {

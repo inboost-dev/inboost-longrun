@@ -4,7 +4,7 @@
 class InboostLongrun < Formula
   desc "Offline 9-tool L0 MCP server & CLI for outlines, test crusher, and checks"
   homepage "https://github.com/inboost-dev/inboost-longrun"
-  version "1.0.0"
+  version "1.0.1"
   license "BUSL-1.1"
 
   on_macos do
